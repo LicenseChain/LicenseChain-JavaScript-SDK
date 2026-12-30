@@ -106,6 +106,37 @@ export class LicenseService {
     return this.client.post<Record<string, unknown>>('/licenses/verify', body);
   }
 
+  /**
+   * Bind this device with POST /v1/licenses/activate. Needed before verify succeeds when the
+   * product uses explicit activation. Retrying the same key and device returns the same activationToken.
+   */
+  async activate(
+    licenseKey: string,
+    hwuid?: string | null,
+    label?: string | null
+  ): Promise<Record<string, unknown>> {
+    validateNotEmpty(licenseKey, 'license_key');
+    const body: { key: string; hwuid: string; label?: string } = {
+      key: licenseKey,
+      hwuid: hwuid != null && String(hwuid).trim() !== '' ? hwuid.trim() : this.defaultHwuid(),
+    };
+    if (label != null && String(label).trim() !== '') body.label = String(label).trim();
+    return this.client.post<Record<string, unknown>>('/licenses/activate', body);
+  }
+
+  /** Release a device activated by activate(), using its activationToken. */
+  async deactivate(
+    licenseKey: string,
+    activationToken: string,
+    hwuid?: string | null
+  ): Promise<Record<string, unknown>> {
+    validateNotEmpty(licenseKey, 'license_key');
+    validateNotEmpty(activationToken, 'activation_token');
+    const body: { key: string; activationToken: string; hwuid?: string } = { key: licenseKey, activationToken };
+    if (hwuid != null && String(hwuid).trim() !== '') body.hwuid = String(hwuid).trim();
+    return this.client.post<Record<string, unknown>>('/licenses/deactivate', body);
+  }
+
   async listUserLicenses(userId: string, page?: number, limit?: number): Promise<LicenseListResponse> {
     validateNotEmpty(userId, 'user_id');
     const [validPage, validLimit] = validatePagination(page, limit);
