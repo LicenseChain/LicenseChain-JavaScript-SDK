@@ -162,6 +162,24 @@ try {
 }
 ```
 
+### Device Activation
+
+Products set to explicit activation require the device to activate before verification succeeds. Store the returned `activationToken`; deactivation needs it.
+
+```typescript
+const licenses = client.getLicenses();
+
+// Activate this device (hardware ID defaults to this machine when omitted)
+const activation = await licenses.activate('LICENSE-KEY-HERE', undefined, 'Office laptop');
+console.log('Activation token:', activation.activationToken);
+
+// Verify as usual once the device is activated
+const result = await licenses.verifyWithDetails('LICENSE-KEY-HERE');
+
+// Release the device, for example before moving to a new machine
+await licenses.deactivate('LICENSE-KEY-HERE', activation.activationToken as string);
+```
+
 ### Webhook Integration
 
 ```javascript
